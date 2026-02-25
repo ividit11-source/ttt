@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Premium 3D Neon Tic Tac Toe Game">
+    <title>Neon Tic Tac Toe Pro</title>
+    <!-- Placeholder for dynamic PWA manifest -->
+    <link rel="manifest" id="manifest-link">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+
+        :root {
+            /* Default Dark Theme & Neon Colors */
+            --bg-color: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #0ea5e9; /* Can be changed dynamically */
+            --player-x: #ef4444;
+            --player-o: #3b82f6;
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --board-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            --cell-bg: rgba(15, 23, 42, 0.6);
+            --cell-shadow-inset: inset 0 4px 6px rgba(0, 0, 0, 0.6);
+            --modal-bg: rgba(15, 23, 42, 0.95);
+        }
+
+        [data-theme="light"] {
+            --bg-color: #e2e8f0;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --board-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            --cell-bg: rgba(241, 245, 249, 0.8);
+            --cell-shadow-inset: inset 0 4px 6px rgba(0, 0, 0, 0.1);
+            --modal-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.5s ease, color 0.5s ease;
+            position: relative;
+        }
+
+        /* Abstract Background Elements */
+        .bg-shapes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .shape {
+            position: absolute;
+            filter: blur(80px);
+            opacity: 0.5;
+            animation: float 10s infinite alternate ease-in-out;
+        }
+        .shape-1 {
+            top: -10%; left: -10%;
+            width: 300px; height: 300px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+        .shape-2 {
+            bottom: -10%; right: -10%;
+            width: 400px; height: 400px;
+            background: var(--player-x);
+            border-radius: 50%;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+
+        /* Main Container */
+        .game-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px var(--shadow-color);
+        }
+
+        .title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-main);
+            text-shadow: 0 0 10px var(--primary);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s, color 0.2s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-btn:hover {
+            transform: scale(1.1);
+            color: var(--primary);
+        }
+
+        /* Color Picker Overlay */
+        input[type="color"] {
+            opacity: 0;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Scoreboard */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .score-card {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px var(--shadow-color);
+            transition: transform 0.3s;
+        }
+        .score-card.active {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 15px -3px var(--primary);
+        }
+        .score-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+        .score-x { color: var(--player-x); text-shadow: 0 0 10px var(--player-x); }
+        .score-o { color: var(--player-o); text-shadow: 0 0 10px var(--player-o); }
+
+        /* Game Mode Toggle */
+        .mode-selector {
+            display: flex;
+            background: var(--glass-bg);
+            border-radius: 12px;
+            padding: 5px;
+            border: 1px solid var(--glass-border);
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .mode-btn.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        /* Game Board */
+        .board-wrapper {
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: var(--board-shadow);
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: var(--cell-bg);
+            border-radius: 15px;
+            box-shadow: var(--cell-shadow-inset), 0 5px 10px var(--shadow-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        .cell:active {
+            transform: scale(0.95) translateY(2px);
+            box-shadow: inset 0 6px 10px rgba(0,0,0,0.8);
+        }
+
+        .cell.x {
+            color: var(--player-x);
+            text-shadow: 0 0 15px var(--player-x);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .cell.o {
+            color: var(--player-o);
+            text-shadow: 0 0 15px var(--player-o);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Winning Line */
+        .win-line {
+            position: absolute;
+            background: var(--primary);
+            box-shadow: 0 0 20px var(--primary), 0 0 40px var(--primary);
+            border-radius: 10px;
+            z-index: 10;
+            transform-origin: left center;
+            transition: all 0.5s ease-in-out;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Action Buttons */
+        .actions {
+            display: flex;
+            gap: 15px;
+        }
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 15px var(--primary);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 6px 25px var(--primary);
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: var(--glass-bg);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Ripple Effect */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(0);
+            animation: ripple-anim 0.6s linear;
+            pointer-events: none;
+        }
+        @keyframes ripple-anim {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* Modal / Popup */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal {
+            background: var(--modal-bg);
+            border: 1px solid var(--glass-border);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            transform: scale(0.8) translateY(50px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .modal-overlay.show .modal {
+            transform: scale(1) translateY(0);
+        }
+        .modal h2 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, var(--player-x), var(--player-o));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .modal p {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+        }
+
+        /* Loading Screen */
+        .loader-wrapper {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            transition: opacity 0.5s ease;
+        }
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--glass-border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Responsive Adjustments */
+        @media (max-width: 400px) {
+            .cell { font-size: 3rem; border-radius: 10px; gap: 10px;}
+            .board { gap: 10px; }
+            header { padding: 10px 15px; }
+            .title { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div class="loader-wrapper" id="loader">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Animated Background Shapes -->
+    <div class="bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div class="game-container">
+        <!-- Header -->
+        <header>
+            <div class="title">TIC TAC TOE</div>
+            <div class="controls">
+                <!-- Color Picker -->
+                <button class="icon-btn" title="Change Theme Color">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                    <input type="color" id="colorPicker" value="#0ea5e9">
+                </button>
+                <!-- Theme Toggle -->
+                <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light Mode">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="moon-icon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Mode Selector -->
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="pvp" onclick="setMode('pvp', event)">Player vs Player</button>
+            <button class="mode-btn" data-mode="pve" onclick="setMode('pve', event)">Player vs AI</button>
+        </div>
+
+        <!-- Scoreboard -->
+        <div class="scoreboard">
+            <div class="score-card active" id="cardX">
+                <div class="score-label">Player X</div>
+                <div class="score-value score-x" id="scoreX">0</div>
+            </div>
+            <div class="score-card" id="cardTie">
+                <div class="score-label">Ties</div>
+                <div class="score-value" id="scoreTie">0</div>
+            </div>
+            <div class="score-card" id="cardO">
+                <div class="score-label" id="labelO">Player O</div>
+                <div class="score-value score-o" id="scoreO">0</div>
+            </div>
+        </div>
+
+        <!-- Game Board -->
+        <div class="board-wrapper" id="boardWrapper">
+            <div class="board" id="board">
+                <div class="cell" data-index="0"></div>
+                <div class="cell" data-index="1"></div>
+                <div class="cell" data-index="2"></div>
+                <div class="cell" data-index="3"></div>
+                <div class="cell" data-index="4"></div>
+                <div class="cell" data-index="5"></div>
+                <div class="cell" data-index="6"></div>
+                <div class="cell" data-index="7"></div>
+                <div class="cell" data-index="8"></div>
+            </div>
+            <div class="win-line" id="winLine"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions">
+            <button class="btn btn-secondary" onclick="resetScores(event)">Reset Score</button>
+            <button class="btn btn-primary" onclick="restartGame(event)">Restart Game</button>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2 id="winnerText">X Wins!</h2>
+            <p id="winnerSubText">Flawless victory.</p>
+            <button class="btn btn-primary" style="width: 100%;" onclick="closeModal(event)">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        /** --- AUDIO SYSTEM (Web Audio API) --- */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, duration, vol=0.1) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const sounds = {
+            click: () => playTone(500, 'sine', 0.1, 0.05),
+            win: () => {
+                playTone(400, 'square', 0.1, 0.1);
+                setTimeout(() => playTone(600, 'square', 0.2, 0.1), 100);
+                setTimeout(() => playTone(800, 'square', 0.3, 0.1), 200);
+            },
+            draw: () => {
+                playTone(300, 'sawtooth', 0.2, 0.1);
+                setTimeout(() => playTone(250, 'sawtooth', 0.3, 0.1), 200);
+            },
+            reset: () => playTone(200, 'sine', 0.2, 0.05)
+        };
+
+        /** --- UI & EFFECTS --- */
+        // Ripple Effect
+        function createRipple(event) {
+            const button = event.currentTarget;
+            const circle = document.createElement("span");
+            const diameter = Math.max(button.clientWidth, button.clientHeight);
+            const radius = diameter / 2;
+
+            const rect = button.getBoundingClientRect();
+            let clientX = event.clientX || (event.touches && event.touches[0].clientX);
+            let clientY = event.clientY || (event.touches && event.touches[0].clientY);
+
+            if (!clientX) { clientX = rect.left + radius; clientY = rect.top + radius; }
+
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${clientX - rect.left - radius}px`;
+            circle.style.top = `${clientY - rect.top - radius}px`;
+            circle.classList.add("ripple");
+
+            const ripple = button.getElementsByClassName("ripple")[0];
+            if (ripple) { ripple.remove(); }
+            button.appendChild(circle);
+        }
+
+        document.querySelectorAll('.btn, .mode-btn').forEach(btn => {
+            btn.addEventListener('click', createRipple);
+            btn.addEventListener('touchstart', createRipple, {passive: true});
+        });
+
+        // Theme and Colors
+        const themeToggle = document.getElementById('themeToggle');
+        const colorPicker = document.getElementById('colorPicker');
+        
+        // Auto detect system theme
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+            document.body.setAttribute('data-theme', 'light');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            sounds.click();
+            const current = document.body.getAttribute('data-theme');
+            document.body.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
+        });
+
+        colorPicker.addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--primary', e.target.value);
+        });
+
+        // Loading Screen
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                setTimeout(() => loader.remove(), 500);
+            }, 500);
+        });
+
+        /** --- GAME LOGIC --- */
+        const cells = document.querySelectorAll('.cell');
+        const boardElement = document.getElementById('board');
+        const winLine = document.getElementById('winLine');
+        const cardX = document.getElementById('cardX');
+        const cardO = document.getElementById('cardO');
+        
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let mode = 'pvp'; // pvp or pve
+        let scores = { X: 0, O: 0, Tie: 0 };
+
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Cols
+            [0, 4, 8], [2, 4, 6]             // Diags
+        ];
+
+        function handleCellClick(e) {
+            const cell = e.target;
+            const index = cell.getAttribute('data-index');
+
+            if (board[index] !== '' || !gameActive) return;
+
+            makeMove(index, currentPlayer);
+            sounds.click();
+
+            if (mode === 'pve' && gameActive) {
+                // AI Turn
+                setTimeout(() => {
+                    const aiMove = getBestMove();
+                    if(aiMove !== -1) {
+                        makeMove(aiMove, currentPlayer);
+                        sounds.click();
+                    }
+                }, 400); // Slight delay for realism
+            }
+        }
+
+        function makeMove(index, player) {
+            board[index] = player;
+            const cell = cells[index];
+            cell.innerText = player;
+            cell.classList.add(player.toLowerCase());
+            
+            checkResult();
+            
+            if (gameActive) {
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                updateTurnIndicator();
+            }
+        }
+
+        function updateTurnIndicator() {
+            if (currentPlayer === 'X') {
+                cardX.classList.add('active');
+                cardO.classList.remove('active');
+            } else {
+                cardO.classList.add('active');
+                cardX.classList.remove('active');
+            }
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winningPattern = null;
+
+            for (let i = 0; i < winConditions.length; i++) {
+                const [a, b, c] = winConditions[i];
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    roundWon = true;
+                    winningPattern = winConditions[i];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                gameActive = false;
+                scores[currentPlayer]++;
+                document.getElementById(`score${currentPlayer}`).innerText = scores[currentPlayer];
+                drawWinLine(winningPattern);
+                sounds.win();
+                showModal(`${currentPlayer} Wins!`, mode==='pve' && currentPlayer==='O' ? "AI is Unbeatable!" : "Great game!");
+                return;
+            }
+
+            if (!board.includes('')) {
+                gameActive = false;
+                scores.Tie++;
+                document.getElementById('scoreTie').innerText = scores.Tie;
+                sounds.draw();
+                showModal("It's a Draw!", "No one wins this time.");
+                return;
+            }
+        }
+
+        function drawWinLine(pattern) {
+            const [a, b, c] = pattern;
+            const cellA = cells[a].getBoundingClientRect();
+            const cellC = cells[c].getBoundingClientRect();
+            const boardRect = boardElement.getBoundingClientRect();
+
+            // Calculate center points relative to the board
+            const x1 = cellA.left - boardRect.left + cellA.width / 2;
+            const y1 = cellA.top - boardRect.top + cellA.height / 2;
+            const x2 = cellC.left - boardRect.left + cellC.width / 2;
+            const y2 = cellC.top - boardRect.top + cellC.height / 2;
+
+            const length = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+            const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+
+            winLine.style.width = `${length}px`;
+            winLine.style.height = '8px';
+            winLine.style.left = `${x1}px`;
+            winLine.style.top = `${y1 - 4}px`;
+            winLine.style.transform = `rotate(${angle}deg)`;
+            winLine.style.opacity = '1';
+        }
+
+        /** --- AI LOGIC (Minimax) --- */
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move = -1;
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === '') {
+                    board[i] = 'O';
+                    let score = minimax(board, 0, false);
+                    board[i] = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        const scoresMap = { X: -10, O: 10, tie: 0 };
+
+        function minimax(currBoard, depth, isMaximizing) {
+            let result = checkWinnerForAI();
+            if (result !== null) {
+                return scoresMap[result];
+            }
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === '') {
+                        currBoard[i] = 'O';
+                        let score = minimax(currBoard, depth + 1, false);
+                        currBoard[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === '') {
+                        currBoard[i] = 'X';
+                        let score = minimax(currBoard, depth + 1, true);
+                        currBoard[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function checkWinnerForAI() {
+            for (let i = 0; i < winConditions.length; i++) {
+                const [a, b, c] = winConditions[i];
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return board[a];
+                }
+            }
+            if (!board.includes('')) return 'tie';
+            return null;
+        }
+
+        /** --- CONTROLS --- */
+        function setMode(newMode, e) {
+            sounds.click();
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            mode = newMode;
+            document.getElementById('labelO').innerText = mode === 'pve' ? 'Computer' : 'Player O';
+            restartGame();
+            resetScores();
+        }
+
+        function restartGame(e) {
+            if(e) createRipple(e);
+            if(e) sounds.reset();
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameActive = true;
+            winLine.style.opacity = '0';
+            
+            cells.forEach(cell => {
+                cell.innerText = '';
+                cell.classList.remove('x', 'o');
+            });
+            updateTurnIndicator();
+        }
+
+        function resetScores(e) {
+            if(e) createRipple(e);
+            if(e) sounds.reset();
+            scores = { X: 0, O: 0, Tie: 0 };
+            document.getElementById('scoreX').innerText = '0';
+            document.getElementById('scoreO').innerText = '0';
+            document.getElementById('scoreTie').innerText = '0';
+        }
+
+        function showModal(title, subtext) {
+            document.getElementById('winnerText').innerText = title;
+            document.getElementById('winnerSubText').innerText = subtext;
+            setTimeout(() => {
+                document.getElementById('modalOverlay').classList.add('show');
+            }, 500);
+        }
+
+        function closeModal(e) {
+            if(e) createRipple(e);
+            sounds.click();
+            document.getElementById('modalOverlay').classList.remove('show');
+            restartGame();
+        }
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+
+        /** --- PWA SETUP (Single File Implementation) --- */
+        // Generate manifest dynamically
+        const manifest = {
+            name: "Neon Tic Tac Toe Pro",
+            short_name: "TicTacToe",
+            description: "Premium 3D Neon Tic Tac Toe Game",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#0f172a",
+            theme_color: "#0ea5e9",
+            icons: [{
+                src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230f172a' rx='20'/%3E%3Ctext x='50' y='65' font-size='50' font-family='sans-serif' fill='%230ea5e9' text-anchor='middle'%3EX%3C/text%3E%3C/svg%3E",
+                sizes: "192x192",
+                type: "image/svg+xml"
+            }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+        document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+
+        // Generate Service Worker dynamically for offline support
+        const swCode = `
+            const CACHE_NAME = 'tictactoe-v1';
+            self.addEventListener('install', e => {
+                self.skipWaiting();
+            });
+            self.addEventListener('activate', e => {
+                e.waitUntil(clients.claim());
+            });
+            self.addEventListener('fetch', e => {
+                e.respondWith(
+                    fetch(e.request).catch(() => {
+                        return new Response('Offline game is active.');
+                    })
+                );
+            });
+        `;
+        const swBlob = new Blob([swCode], {type: 'application/javascript'});
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register(URL.createObjectURL(swBlob))
+                .then(() => console.log('PWA Service Worker ready.'))
+                .catch(err => console.log('SW setup failed:', err));
+        }
+    </script>
+</body>
+</html>
